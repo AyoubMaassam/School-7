@@ -144,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // Successful attendance, but unpaid. Show success message (no sound), then warning with sound.
                     showNotification(`${data.message}`, 'success', 1500);
                     setTimeout(() => {
-                        showNotification(data.payment_status_message, 'warning', 1500, '/static/sounds/sound2.mp3');
+                        showNotification(data.payment_status_message, 'warning', 1500, '/static/sounds/sound1.mp3');
                     }, 500);
                 } else {
                     // Clean success. Play the success sound.
