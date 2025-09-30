@@ -139,22 +139,47 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (data.status === 'multiple_sessions_found') {
                 displaySessionChoiceModal(data.sessions, data.student_id);
-            } else if (response.ok) {
-                if (data.payment_status_message) {
-                    // Successful attendance, but unpaid. Show success message (no sound), then warning with sound.
-                    showNotification(`${data.message}`, 'success', 1500);
-                    setTimeout(() => {
-                        showNotification(data.payment_status_message, 'warning', 1500, '/static/sounds/sound1.mp3');
-                    }, 500);
-                } else {
-                    // Clean success. Play the success sound.
-                    showNotification(`${data.message}`, 'success', 1500, '/static/sounds/sound1.mp3');
-                }
             } else {
-                if (data.status === 'already_registered') {
-                    showNotification(data.message || 'مسجل بالفعل', 'error', 3000, '/static/sounds/sound3.mp3');
-                } else {
-                    showNotification(data.message || 'خطأ غير معروف', 'error', 3000, '/static/sounds/sound4.mp3');
+                let message = data.message;
+                let notificationType = 'error'; // Default to error
+                let soundUrl = `/static/sounds/${data.sound || 'sound4'}.mp3`;
+                let duration = 3000;
+
+                if (response.ok) {
+                    // Determine notification type based on the sound signal from the backend
+                    if (data.sound === 'sound1') {
+                        notificationType = 'success';
+                        duration = 1500;
+                    } else if (data.sound === 'sound2' || data.sound === 'sound3') {
+                        notificationType = 'warning';
+                        duration = 2000;
+                    } else {
+                        notificationType = 'info'; // Fallback for other potential success sounds
+                    }
+
+                    // Show the primary message without sound first (e.g., "تم تسجيل الحضور")
+                    showNotification(message, 'success', 1500);
+
+                    // If there's a specific payment status message, show it with the designated sound
+                    if (data.payment_status_message) {
+                        setTimeout(() => {
+                            showNotification(data.payment_status_message, notificationType, duration, soundUrl);
+                        }, 500); // Delay for the second notification
+                    }
+
+                } else { // Handle non-ok responses (4xx, 5xx status codes)
+                    if (data.status === 'already_registered') {
+                         // The message for 'already_registered' should be combined with the payment status
+                         message = `${data.message} (${data.payment_status_message})`;
+                         if (data.sound === 'sound1') notificationType = 'info'; // Already registered and paid
+                         else if (data.sound === 'sound2' || data.sound === 'sound3') notificationType = 'warning';
+                         else notificationType = 'error';
+                         showNotification(message, notificationType, duration, soundUrl);
+                    } else {
+                        // For other generic errors
+                        message = data.message || 'خطأ غير معروف';
+                        showNotification(message, 'error', 3000, '/static/sounds/sound4.mp3');
+                    }
                 }
             }
         } catch (error) {
